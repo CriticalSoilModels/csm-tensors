@@ -1,0 +1,10 @@
+build/
+*.mod
+*.pdf
+*.png
+
+# The compiled notes are committed, like element-driver's
+!notes/*.pdf
+
+# Local Claude Code settings and hooks
+.claude/
