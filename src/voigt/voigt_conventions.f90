@@ -8,12 +8,12 @@
 !   3D           NDI=3, NSHR=3, NTENS=6   [11, 22, 33, 12, 13, 23]
 !   Plane strain NDI=3, NSHR=1, NTENS=4   [11, 22, 33, 12]
 !   Axisymmetric NDI=3, NSHR=1, NTENS=4   [11, 22, 33, 12]  (33 = hoop)
-!   Plane stress NDI=2, NSHR=1, NTENS=3   [11, 22, 12]      (33 = 0)
+!
+! Plane stress (NDI=2, NSHR=1, NTENS=3) is not supported: it is rare in
+! geotechnical analysis, and problem_type stops if a solver passes it.
 !
 ! Internally every model and integrator always works with 6 components.
 ! The wrapper inflates solver vectors to 6 on entry and deflates back on exit.
-! Plane stress requires a Newton iteration in the wrapper to find eps_33
-! such that sig_33 = 0 — handled in the UMAT wrapper, not here.
 
 module mod_voigt_conventions
    use mod_csm_kinds, only: wp
@@ -25,7 +25,6 @@ module mod_voigt_conventions
    integer, parameter :: PROBLEM_3D           = 1
    integer, parameter :: PROBLEM_PLANE_STRAIN = 2
    integer, parameter :: PROBLEM_AXISYMMETRIC = 3
-   integer, parameter :: PROBLEM_PLANE_STRESS = 4
 
    ! ---------------------------------------------------------------------------
    ! Named reorder arrays for each supported solver convention
@@ -54,7 +53,7 @@ contains
       else if (ndi == 3 .and. nshr == 1) then
          ptype = PROBLEM_PLANE_STRAIN   ! or axisymmetric — identical inflation rule
       else if (ndi == 2 .and. nshr == 1) then
-         ptype = PROBLEM_PLANE_STRESS
+         error stop "voigt_conventions: plane stress (NDI=2, NSHR=1) is not supported"
       else
          error stop "voigt_conventions: unrecognised NDI/NSHR combination"
       end if
@@ -66,12 +65,6 @@ contains
    ! Plane strain / axisymmetric (NTENS=4):
    !   solver [11, 22, 33, 12]  ->  internal [11, 22, 33, 12, 0, 0]
    !   Components 5 (13) and 6 (23) are zero — no out-of-plane shear.
-   !
-   ! Plane stress (NTENS=3):
-   !   solver [11, 22, 12]  ->  internal [11, 22, 0, 12, 0, 0]
-   !   Component 3 (33) is set to zero here. For strain inflation the caller
-   !   is responsible for inserting the eps_33 found by the plane-stress Newton
-   !   iteration before passing to the integrator.
    !
    ! 3D (NTENS=6): identity (after convention reorder)
    ! ---------------------------------------------------------------------------
@@ -94,15 +87,6 @@ contains
          v6(4) = v_solver(4)   ! 12
          ! v6(5) = 0  (13 — no out-of-plane shear)
          ! v6(6) = 0  (23 — no out-of-plane shear)
-
-       case(PROBLEM_PLANE_STRESS)
-         ! solver: [11, 22, 12]  ->  internal positions 1,2,4
-         ! v6(3) = 0 for stress; for strain the wrapper must insert eps_33 afterwards
-         v6(1) = v_solver(1)   ! 11
-         v6(2) = v_solver(2)   ! 22
-         v6(4) = v_solver(3)   ! 12
-         ! v6(3) = 0  (sig_33 = 0 by definition; eps_33 set by caller)
-         ! v6(5) = 0, v6(6) = 0
 
        case default
          error stop "inflate: unknown problem type"
@@ -129,12 +113,6 @@ contains
          v_solver(3) = v6(3)   ! 33
          v_solver(4) = v6(4)   ! 12
 
-       case(PROBLEM_PLANE_STRESS)
-         allocate(v_solver(3))
-         v_solver(1) = v6(1)   ! 11
-         v_solver(2) = v6(2)   ! 22
-         v_solver(3) = v6(4)   ! 12 (skips sig_33 — solver knows it is zero)
-
        case default
          error stop "deflate: unknown problem type"
       end select
@@ -157,8 +135,6 @@ contains
          n = 6; idx(1:6) = [1, 2, 3, 4, 5, 6]
        case(PROBLEM_PLANE_STRAIN, PROBLEM_AXISYMMETRIC)
          n = 4; idx(1:4) = [1, 2, 3, 4]
-       case(PROBLEM_PLANE_STRESS)
-         n = 3; idx(1:3) = [1, 2, 4]
        case default
          error stop "deflate_stiffness: unknown problem type"
       end select
