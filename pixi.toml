@@ -1,0 +1,35 @@
+# The environment to build and run csm-tensors. Install pixi (https://pixi.sh), then:
+#
+#   pixi run test                    every test, with LFortran
+#   pixi run test-gfortran           the same with gfortran
+#   pixi run notes                   notes/csm_tensors.pdf
+#   pixi shell                       a shell with all of it, to use fpm directly; leave with: exit
+
+[workspace]
+name = "csm-tensors"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+fpm = "0.14.*"
+gfortran = "15.2.*"
+gcc = "15.2.*"
+typst = "*"                 # notes
+
+# LFortran is not in the list: release 0.71.0 cannot build critical-soil-models. The script finds a development build.
+[activation]
+scripts = ["scripts/activate.sh"]
+
+[activation.env]
+LFORTRAN_LINKER = "gcc"
+
+[tasks]
+notes = "typst compile --root . notes/csm_tensors.typ"
+
+[tasks.test]
+cmd = "fpm test"
+env = { FPM_FC = "lfortran", FPM_FFLAGS = "--realloc-lhs-arrays --legacy-array-sections --strict-array-bounds-checking" }
+
+[tasks.test-gfortran]
+cmd = "fpm test --profile debug"
+env = { FPM_FC = "gfortran" }

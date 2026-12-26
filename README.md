@@ -23,8 +23,10 @@ histories for earlier changes.
 ## Building
 
 ```
-fpm build
-fpm test
+pixi run test             # LFortran, a development build: see scripts/activate.sh
+pixi run test-gfortran
 ```
+
+[pixi](https://pixi.sh) installs the tools.
 
 Tested with gfortran and LFortran. LFortran needs `--realloc-lhs-arrays` when this library is built on its own.
