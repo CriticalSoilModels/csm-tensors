@@ -107,8 +107,23 @@ Discussed 2026-09-30.
     definition $sqrt(2\/3) norm(bold(e))$ is correct and is already checked
     against a value and an independent formula in `test_strain_invariants_suite`. TODO removed
     (2026-09-30).], [#resolved],
-  [K3], [`calc_lode_inv` returns $theta = pi\/6$ for a hydrostatic state ($J_2 = 0$), where $theta$ is
-    undefined. A choice, but undocumented.], [#open-tag],
+  [K3], [*Lode angle at and near a hydrostatic state.* $theta$ is undefined when $J_2 = 0$. Probed
+    2026-09-30 (tension positive):
+    - Exact hydrostatic $(-100, -100, -100)$: returns $+pi\/6$ (triaxial compression after K1),
+      undocumented.
+    - The guard is `J2 > 0.0_wp`, an exact test. Hydrostatic states off only by rounding ($J_2 tilde
+      10^(-28)$) pass it, and $theta$ comes from rounding noise: $(-100, -100, -100(1 plus.minus
+      epsilon))$, one compression and one extension, both give $0$.
+    - Subnormal $J_2$: `(3/J2)**1.5` overflows, $0 dot infinity = "NaN"$, and the clamp maps the NaN
+      to $plus.minus 1$ in a compiler-dependent way. $(-10^(-160), 0, 0)$ (compression) gives $-pi\/6$.
+    Callers at $J_2 = 0$: MCSS `calc_F` and `calc_dF_dsig_abbo` are safe ($theta$ is multiplied by
+    $J = 0$; `calc_dJ_by_dsig` is zero below $J = 10^(-4)$). MCSR `calc_dF_by_dsig` returns NaN
+    whatever $theta$ is (see K7).
+    Proposed: keep $theta = +pi\/6$ and document it (MCSR `Get_M` gives the calibrated $M_"tc"$ there,
+    and a triaxial compression path from an isotropic start has no jump in $theta$; NaN would break every
+    isotropic initial state); replace the exact test by a relative one, $J_2 <= (t max(|p|, q))^2$
+    with $t tilde sqrt(epsilon)$; compute $J_3 \/ (J_2 sqrt(J_2))$ instead of the power; add tests for the
+    exact, rounding-noise, and tiny-magnitude states. Awaiting a decision.], [#open-tag],
   [K4], [Not on GitHub yet. `critical-soil-models` and `element-driver` use it as a path dependency
     (`../csm-tensors`), so a fresh clone of either will not build until
     `CriticalSoilModels/csm-tensors` exists and they point to it.], [#blocker],
@@ -116,6 +131,12 @@ Discussed 2026-09-30.
     not `pure`.], [#debt],
   [K6], [The test helpers `tensor_value_check.f90` and `tensor_NaN_check.f90` are copied in both
     `critical-soil-models/test` and `test/` here.], [#debt],
+  [K7], [*MCSR gradient is NaN at a hydrostatic state* (`critical-soil-models`, found during K3,
+    2026-09-30). `calc_dF_by_dsig` calls `calc_dq_by_dsig`, which computes $0\/0$ at $q = 0$, and
+    `calc_dlode_angle_by_dsig`, which divides by $J_2^(3\/2) = 0$ and by $cos 3 theta approx 0$ (its
+    tolerance guard is commented out with a TODO). Any MCSR analysis starting from an isotropic state
+    hits this. The gradient is genuinely undefined at the apex, so the treatment is a model decision
+    for `critical-soil-models`, not a fix here. Where to track it: not decided.], [#open-tag],
 )
 
 = Origin <sec-origin>
@@ -144,4 +165,5 @@ After the move: 18 tests here, 34 in `critical-soil-models` (was 47), and 34 in 
   issues K1--K6.
 / 2026-09-30: K1 resolved. The Lode angle formula is kept (Abbo and Sloan, tension positive);
   the `calc_lode_inv` docstring and `test_lode_angle` now use the tension-positive signs. K2 resolved:
-  the $epsilon_q$ definition is correct; its TODO is removed.
+  the $epsilon_q$ definition is correct; its TODO is removed. K3 investigated (findings and proposal
+  in the table, still open); K7 added.
