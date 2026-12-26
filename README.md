@@ -27,4 +27,4 @@ fpm build
 fpm test
 ```
 
-gfortran only, like the other CriticalSoilModels libraries.
+Tested with gfortran and LFortran. LFortran needs `--realloc-lhs-arrays` when this library is built on its own.

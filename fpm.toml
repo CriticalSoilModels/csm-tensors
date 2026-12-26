@@ -1,6 +1,6 @@
 name = "csm-tensors"
 version = "0.1.0"
-license = "BSD"
+license = "GPL-3.0"
 author = "Jonathan Moore"
 maintainer = "jonathanm@vt.edu"
 copyright = "Copyright 2026, Jonathan Moore"
