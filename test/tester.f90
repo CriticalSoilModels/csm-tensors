@@ -10,6 +10,7 @@ program tester
     use mod_test_strain_invar_deriv_suite, only: collect_strain_invar_deriv_suite
     use mod_test_stress_spaces_suite, only: collect_stress_spaces_suite
     use mod_test_invariant_histories_suite, only: collect_invariant_histories_suite
+    use mod_test_tensor_rotation_suite, only: collect_tensor_rotation_suite
     implicit none
     integer :: stat, is
     
@@ -28,7 +29,8 @@ program tester
       new_testsuite("test_strain_invar_suite", collect_strain_invariants_suite),&
       new_testsuite("test_strain_invar_deriv_suite", collect_strain_invar_deriv_suite), &
       new_testsuite("test_stress_spaces", collect_stress_spaces_suite), &
-      new_testsuite("test_invariant_histories", collect_invariant_histories_suite) &
+      new_testsuite("test_invariant_histories", collect_invariant_histories_suite), &
+      new_testsuite("test_tensor_rotation", collect_tensor_rotation_suite) &
       ]
     ! Make the output colorful
     call init_color_output(.True.)
